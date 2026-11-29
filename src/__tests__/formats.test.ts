@@ -1,4 +1,4 @@
-import { isFullOutputEnabled, isOutputEnabled, OutputFiletype, OutputFormat, templateOutputs, videoCodecList } from '../formats'
+import { isFullOutputEnabled, isOutputEnabled, OutputFiletype, OutputFormat, outputsChanged, templateOutputs, videoCodecList } from '../formats'
 import { AnimationsSpec, AnimProperty, PhaseType } from '../specification'
 
 describe("OutputFormat", () => {
@@ -131,6 +131,50 @@ describe("videoCodecs", () => {
   it("lists each codec once", () => {
     const ids = videoCodecList.map(it => it.id)
     expect(ids).toEqual([...new Set(ids)])
+  })
+
+})
+
+describe("outputsChanged", () => {
+
+  const defaults = {image: OutputFormat.png(), video: OutputFormat.video('prores')}
+  const base: AnimationsSpec = {
+    tracks: [{component_id: 'a', prop: AnimProperty.Opacity, keyframes: []}],
+    phases: [{name: 'in', type: PhaseType.BuildIn, from: 0, to: 10}],
+    stills: [{name: 'still', frame: 5}],
+  }
+
+  function changed(after: Partial<AnimationsSpec>) {
+    return outputsChanged(base, {...base, ...after}, defaults)
+  }
+
+  it("sees no change in the same outputs", () => {
+    expect(changed({})).toBe(false)
+    expect(changed({phases: [{...base.phases[0], to: 20}]})).toBe(false)
+    expect(changed({phases: [{...base.phases[0], format: 'prores.mov'}]})).toBe(false)
+  })
+
+  it("sees outputs added or removed", () => {
+    expect(changed({stills: []})).toBe(true)
+    expect(changed({stills: [...base.stills!, {name: 'other', frame: 6}]})).toBe(true)
+    expect(changed({full: true})).toBe(true)
+  })
+
+  it("sees outputs switched on or off", () => {
+    expect(changed({phases: [{...base.phases[0], enabled: false}]})).toBe(true)
+  })
+
+  it("sees outputs in another format", () => {
+    expect(changed({stills: [{name: 'still', frame: 5, format: 'jpeg(70)'}]})).toBe(true)
+  })
+
+  it("ignores the format of disabled outputs", () => {
+    const disabled = {name: 'still', frame: 5, enabled: false}
+    expect(outputsChanged(
+      {...base, stills: [disabled]},
+      {...base, stills: [{...disabled, format: 'jpeg(70)'}]},
+      defaults,
+    )).toBe(false)
   })
 
 })
