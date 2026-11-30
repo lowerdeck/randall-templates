@@ -63,6 +63,22 @@ describe("templateOutputs", () => {
     })
   })
 
+  it("outputs one video for an animated template without phases", () => {
+    expect(outputs({phases: [], tracks: [track]})).toEqual({
+      main:   'prores.mov',
+      phases: [],
+      stills: [],
+    })
+  })
+
+  it("outputs a video per phase for a template without animations", () => {
+    expect(outputs({phases: [{name: 'in', type: PhaseType.Stable, from: 0, to: 10}], tracks: []})).toEqual({
+      main:   'prores.mov',
+      phases: [['in', 'prores.mov']],
+      stills: [],
+    })
+  })
+
   it("outputs a video per phase for an animated template", () => {
     const animations: AnimationsSpec = {
       tracks: [track],
@@ -104,11 +120,16 @@ describe("output enabling", () => {
     expect(isOutputEnabled({name: 'still', frame: 0, enabled: true})).toBe(true)
   })
 
-  it("outputs the full animation by default only without phases", () => {
-    expect(isFullOutputEnabled({phases: [], tracks: []})).toBe(true)
+  it("outputs the full animation next to phases only if switched on", () => {
     expect(isFullOutputEnabled({phases: [phase], tracks: []})).toBe(false)
     expect(isFullOutputEnabled({phases: [phase], tracks: [], full: true})).toBe(true)
-    expect(isFullOutputEnabled({phases: [], tracks: [], full: false})).toBe(false)
+  })
+
+  it("outputs the full animation without phases only if there are no stills either", () => {
+    expect(isFullOutputEnabled({phases: [], tracks: []})).toBe(true)
+    expect(isFullOutputEnabled({phases: [], tracks: [], full: false})).toBe(true)
+    expect(isFullOutputEnabled({phases: [], tracks: [], stills: [{name: 'still', frame: 0}]})).toBe(false)
+    expect(isFullOutputEnabled({phases: [], tracks: [], stills: [{name: 'still', frame: 0}], full: true})).toBe(false)
   })
 
   it("lists disabled outputs as well", () => {

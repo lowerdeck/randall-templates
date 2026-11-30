@@ -4,9 +4,9 @@ import { OutputFormat } from './OutputFormat'
 import { isFullOutputEnabled, isOutputEnabled } from './outputEnabled'
 
 /**
- * What a template outputs. An animated template outputs a video per phase, in the phase's own format or the video
- * format, and a template without animations a single image. Stills are output in their own format or the image format.
- * Each output says whether it's enabled.
+ * What a template outputs: a video per phase, in the phase's own format or the video format, and an image per still, in
+ * its own format or the image format. Each output says whether it's enabled. Without phases, the template as a whole is
+ * an image, unless animated.
  */
 export function templateOutputs(animations: AnimationsSpec, defaults: OutputDefaults): TemplateOutputs {
   const stills = (animations.stills ?? []).map(still => ({
@@ -16,16 +16,13 @@ export function templateOutputs(animations: AnimationsSpec, defaults: OutputDefa
   }))
   const full = isFullOutputEnabled(animations)
 
-  if (!isAnimated(animations)) {
-    return {main: defaults.image, full, phases: [], stills}
-  }
-
   const phases = animations.phases.map(phase => ({
     phase,
     format:  phaseFormat(phase) ?? defaults.video,
     enabled: isOutputEnabled(phase),
   }))
-  return {main: defaults.video, full, phases, stills}
+  const main = phases.length > 0 || isAnimated(animations) ? defaults.video : defaults.image
+  return {main, full, phases, stills}
 }
 
 /** The phase's own format, ignoring one that's not a video format. */
@@ -46,7 +43,7 @@ export interface OutputDefaults {
 }
 
 export interface TemplateOutputs {
-  /** The format of the template as a whole: that of a template without phases, or of a preview. */
+  /** The format of the template as a whole: the full video next to phases or if animated, or else an image. */
   main:   OutputFormat
   /** Whether the template as a whole is output. */
   full:   boolean
