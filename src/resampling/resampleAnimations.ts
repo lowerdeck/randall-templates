@@ -24,15 +24,17 @@ export function resampleAnimations(animations: AnimationsSpec, fromFps: number, 
 }
 
 function resampleTrack(track: Track, frame: (it: number) => number): Track {
-  const keyframes = track.keyframes.map((it): Keyframe => ({...it, frame: frame(it.frame)}))
+  const keyframes = track.keyframes.map((it): Keyframe => {
+    const keyframe: Keyframe = {...it, frame: frame(it.frame)}
+    if (it.stagger != null) {
+      keyframe.stagger = {...it.stagger, overlap: frame(it.stagger.overlap)}
+    }
+    return keyframe
+  })
 
-  const result: Track = {
+  return {
     ...track,
     // Of keyframes rounded onto the same frame, the last one wins.
     keyframes: uniqBy([...keyframes].reverse(), it => it.frame).reverse(),
   }
-  if (track.stagger != null) {
-    result.stagger = {...track.stagger, overlap: frame(track.stagger.overlap)}
-  }
-  return result
 }

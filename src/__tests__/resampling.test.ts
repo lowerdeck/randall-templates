@@ -39,11 +39,11 @@ describe("resampleAnimations", () => {
       stills:        [{name: 'still', frame: 15}],
       widget_tracks: [{component_id: 'map', animation: 'flight', from: 5, to: 25}],
     }
-    animations.tracks[0].stagger = {overlap: 4}
+    animations.tracks[0].keyframes[1].stagger = {overlap: 4}
 
     const result = resampleAnimations(animations, 25, 50)
     expect(result.tracks[0].keyframes.map(it => it.frame)).toEqual([0, 20])
-    expect(result.tracks[0].stagger?.overlap).toBe(8)
+    expect(result.tracks[0].keyframes[1].stagger?.overlap).toBe(8)
     expect(result.phases[0]).toMatchObject({from: 0, to: 60})
     expect(result.stills?.[0].frame).toBe(30)
     expect(result.widget_tracks?.[0]).toMatchObject({from: 10, to: 50})

@@ -123,21 +123,23 @@ const timing = z.unknown().transform((raw, ctx) => {
   return z.NEVER
 })
 
+const stagger = z.object({
+  overlap: z.number().min(0),
+  unit:    z.enum(TextUnit).optional(),
+  order:   z.enum(StaggerOrder).optional(),
+})
+
 const keyframe: z.ZodType<Keyframe> = z.object({
-  frame:  z.number(),
-  value:  z.any(),
-  timing: timing,
+  frame:   z.number(),
+  value:   z.any(),
+  timing:  timing,
+  stagger: stagger.optional(),
 })
 
 const track = z.object({
   component_id: z.string(),
   prop:         z.enum(AnimProperty),
   keyframes:    z.array(keyframe),
-  stagger:      z.object({
-    overlap: z.number().min(0),
-    unit:    z.enum(TextUnit).optional(),
-    order:   z.enum(StaggerOrder).optional(),
-  }).optional(),
 })
 
 const widgetTrack = z.object({

@@ -450,19 +450,13 @@ export interface Track {
   component_id: string
   prop: AnimProperty
   keyframes: Keyframe[]
-
-  /**
-   * Animates the children of a container, or the lines, words or letters of a text, one after the other. Together,
-   * they fill the keyframe span.
-   */
-  stagger?: Stagger
 }
 
 export interface Stagger {
   /** The number of frames by which consecutive items' animations overlap. */
   overlap: number
 
-  /** For a text, what is staggered. Letters by default; ignored for containers. */
+  /** For a text, what is staggered. Letters by default; ignored for containers, which stagger their children. */
   unit?: TextUnit
 
   order?: StaggerOrder
@@ -511,8 +505,19 @@ export interface WidgetTrack {
 export interface Keyframe {
   frame: number
   value: Attribute<number>
-  timing: WellKnownTimingFunction | TimingBezier
+
+  /** The easing of the tween that arrives at this keyframe from the previous one. */
+  timing: Timing
+
+  /**
+   * Runs the tween that arrives at this keyframe for the children of a container, or the lines, words or letters of a
+   * text, one after the other. Together, they fill the tween.
+   */
+  stagger?: Stagger
 }
+
+export type Timing = WellKnownTimingFunction | TimingBezier | ComplexTiming
+
 export enum WellKnownTimingFunction {
   Linear = 'linear',
 
@@ -525,3 +530,20 @@ export enum WellKnownTimingFunction {
   EaseInOutCubic = 'ease-in-out-cubic',
 }
 export type TimingBezier = `cubic-bezier(${string})`
+
+/**
+ * An easing made of cubic bezier segments through points of (time, progress), both 0–1 over the tween. Progress may go
+ * outside 0–1, to overshoot or go back.
+ */
+export interface ComplexTiming {
+  points: ComplexTimingPoint[]
+}
+
+export interface ComplexTimingPoint {
+  t:        number
+  progress: number
+
+  /** The bezier handles towards the previous and next point, as [t, progress] relative to the point. */
+  in?:  [number, number]
+  out?: [number, number]
+}
