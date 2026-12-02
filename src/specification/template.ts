@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { OutputKind } from '../outputs'
+import { validateTemplate } from '../validation/index'
 import { animationsSpec } from './animations'
 import { componentSpec } from './components'
-import { outputsSpec, PhaseVariant, ResolvedOutput } from './outputs'
+import { DEFAULT_OUTPUT_NAME, FULL_OUTPUT_NAME, outputsSpec, PhaseVariant, ResolvedOutput } from './outputs'
 import { paramsSpec } from './params'
 
 export const templateSpec = z.object({
@@ -18,6 +19,8 @@ export const templateSpec = z.object({
 export type TemplateSpec = z.output<typeof templateSpec>
 
 export namespace TemplateSpec {
+
+  // #region Animations
 
   /**
    * Heuristically determines whether the template is animated. A template is animated if
@@ -61,6 +64,10 @@ export namespace TemplateSpec {
     return Array.from(keyframes)
   }
 
+  // #endregion
+
+  // #region Outputs
+
   // The renderer outputs each phase and still in the format given here, and anything else in the main format. The
   // outputs come from the template's own animations, as the full animation added as a phase would count as one.
   export function resolveOutputs(spec: TemplateSpec, onlyEnabled: boolean = true): ResolvedOutput[] {
@@ -76,7 +83,7 @@ export namespace TemplateSpec {
       // Add a 'full' phase that spans all the keyframes.
       outputs.push({
         type:    'phase',
-        name:    'Full',
+        name:    FULL_OUTPUT_NAME,
         default: false,
         variant: PhaseVariant.Full,
         format:  formatOrDefault(spec.outputs.full?.format, 'video'),
@@ -90,7 +97,7 @@ export namespace TemplateSpec {
     const addDefaultVideoOutput = (outputs: ResolvedOutput[]) => {
       outputs.push({
         type:    'phase',
-        name:    'Default',
+        name:    DEFAULT_OUTPUT_NAME,
         default: true,
         variant: PhaseVariant.Full,
         format:  formatOrDefault(undefined, 'video'),
@@ -103,7 +110,7 @@ export namespace TemplateSpec {
     const addDefaultStillOutput = (outputs: ResolvedOutput[]) => {
       outputs.push({
         type:    'still',
-        name:    'Default',
+        name:    DEFAULT_OUTPUT_NAME,
         default: true,
         frame:   keyframes[0],
         format:  formatOrDefault(undefined, 'image'),
@@ -141,7 +148,9 @@ export namespace TemplateSpec {
     if (output == null) { return null }
 
     const defaultFormat = () => {
-      return output.type ? spec.outputs.default_video_format : spec.outputs.default_image_format
+      return output.type === 'phase'
+        ? spec.outputs.default_video_format
+        : spec.outputs.default_image_format
     }
 
     return {
@@ -150,5 +159,15 @@ export namespace TemplateSpec {
       format:  output.format ?? defaultFormat(),
     }
   }
+
+  // #endregion
+
+  // #region Validation
+
+  export function validatePublished(spec: TemplateSpec): z.core.$ZodIssue[] {
+    return validateTemplate(spec)
+  }
+
+  // #endregion
 
 }

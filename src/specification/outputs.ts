@@ -42,12 +42,10 @@ export const namedOutput = z.discriminatedUnion('type', [phase, still])
 export type NamedOutput = z.output<typeof namedOutput>
 
 /**
- * Resolved outputs have their format resolved to fall back to a default, and they have an additional flag to
- * indicate whether this is a "full" output. Cuez for instance handles the naming of these differently.
+ * Resolved outputs have their format resolved to fallback to a default, and they have an additional flag to
+ * indicate whether this is a "default" output. Cuez for instance handles the naming of these differently.
  */
-export type ResolvedOutput = _resolvedOutput<Phase> | _resolvedOutput<Still>
-type _resolvedOutput<O> = Omit<O, 'name' | 'format'> & {
-  name: string
+export type ResolvedOutput = NamedOutput & {
   format: string
   default: boolean
 }
@@ -60,3 +58,7 @@ export const outputsSpec = z.object({
   default_video_format: outputFormat('video'),
 })
 export type OutputsSpec = z.output<typeof outputsSpec>
+
+/** The names of the outputs that `TemplateSpec.resolveOutputs` adds itself. */
+export const FULL_OUTPUT_NAME = 'Full'
+export const DEFAULT_OUTPUT_NAME = 'Default'

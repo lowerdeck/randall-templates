@@ -7,8 +7,7 @@ import {
   defaultWidget,
   KeyframeTrack,
   namedOutput,
-  PhaseType,
-  StillType,
+  PhaseVariant,
   templateSpec,
   track,
   ZStackSpec,
@@ -86,6 +85,7 @@ describe("track", () => {
 
   it("accepts keyframe tracks", () => {
     const keyframes = {
+      type:         'keyframe',
       component_id: 'a',
       prop:         AnimProperty.Opacity,
       keyframes:    [
@@ -94,16 +94,16 @@ describe("track", () => {
       ],
     }
     expect(track.parse(keyframes)).toEqual(keyframes)
-    expect(track.parse(KeyframeTrack.empty('a', AnimProperty.Scale))).toEqual({component_id: 'a', prop: AnimProperty.Scale, keyframes: []})
+    expect(track.parse(KeyframeTrack.empty('a', AnimProperty.Scale))).toEqual({type: 'keyframe', component_id: 'a', prop: AnimProperty.Scale, keyframes: []})
   })
 
   it("accepts widget tracks", () => {
-    const widget = {component_id: 'map', animation: 'flight', from: 5, to: 25}
+    const widget = {type: 'widget', component_id: 'map', animation: 'flight', from: 5, to: 25}
     expect(track.parse(widget)).toEqual(widget)
   })
 
   it("rejects unknown properties", () => {
-    expect(track.safeParse({component_id: 'a', prop: 'skew', keyframes: []}).success).toBe(false)
+    expect(track.safeParse({type: 'keyframe', component_id: 'a', prop: 'skew', keyframes: []}).success).toBe(false)
   })
 
 })
@@ -111,9 +111,9 @@ describe("track", () => {
 describe("output", () => {
 
   it("accepts phases and stills", () => {
-    expect(namedOutput.safeParse({type: PhaseType.BuildIn, from: 0, to: 10}).success).toBe(true)
-    expect(namedOutput.safeParse({type: StillType.Still, frame: 5}).success).toBe(true)
-    expect(namedOutput.safeParse({type: 'other', frame: 5}).success).toBe(false)
+    expect(namedOutput.safeParse({type: 'phase', name: 'in', enabled: true, variant: PhaseVariant.BuildIn, from: 0, to: 10}).success).toBe(true)
+    expect(namedOutput.safeParse({type: 'still', name: 'hold', enabled: true, frame: 5}).success).toBe(true)
+    expect(namedOutput.safeParse({type: 'other', name: 'other', enabled: true, frame: 5}).success).toBe(false)
   })
 
 })
@@ -125,16 +125,20 @@ describe("templateSpec", () => {
       width:      1920,
       height:     1080,
       fps:        25,
-      root:       root([image([text('hello')])]),
-      animations: [{component_id: 'map', animation: 'flight', from: 5, to: 25}],
-      outputs:    [{type: PhaseType.Stable, from: 0, to: 25}, {type: StillType.Still, frame: 0}],
+      params:     {groups: []},
+      components: [image([text('hello')])],
+      animations: {tracks: [{type: 'widget', component_id: 'map', animation: 'flight', from: 5, to: 25}]},
+      outputs:    {
+        full:                 null,
+        named:                [
+          {type: 'phase', name: 'loop', enabled: true, variant: PhaseVariant.Stable, from: 0, to: 25},
+          {type: 'still', name: 'hold', enabled: true, frame: 0},
+        ],
+        default_image_format: 'png',
+        default_video_format: 'prores.mov',
+      },
     }
     expect(templateSpec.parse(template)).toEqual(template)
-  })
-
-  it("requires a ZStack root", () => {
-    const template = {width: 1, height: 1, fps: 25, root: image([]), animations: [], outputs: []}
-    expect(templateSpec.safeParse(template).success).toBe(false)
   })
 
 })

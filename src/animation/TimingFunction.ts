@@ -67,11 +67,12 @@ export class TimingFunction {
     return TimingFunction.fromBezier(bezier)
   }
 
+  // Handles are relative to their points, as the renderer reads them.
   public static fromBezier(points: BezierPoints) {
     const [cp1x, cp1y, cp2x, cp2y] = points
     return new TimingFunction([
       {t: 0, progress: 0, out: [cp1x, cp1y]},
-      {t: 1, progress: 1, in: [cp2x, cp2y]},
+      {t: 1, progress: 1, in: [cp2x - 1, cp2y - 1]},
     ])
   }
 
@@ -108,14 +109,14 @@ export class TimingFunction {
     const p0 = this.points[0]
     if (p0.t !== 0 || p0.progress !== 0 || p0?.out == null) { return null }
 
-    const p1 = this.points[0]
-    if (p1.t !== 0 || p1.progress !== 0 || p1?.in == null) { return null }
+    const p1 = this.points[1]
+    if (p1.t !== 1 || p1.progress !== 1 || p1?.in == null) { return null }
 
     return [
-      p0.out[0],
-      p0.out[1],
-      p1.in[0],
-      p1.in[1],
+      roundBezier(p0.out[0]),
+      roundBezier(p0.out[1]),
+      roundBezier(p1.in[0] + 1),
+      roundBezier(p1.in[1] + 1),
     ]
   }
 
@@ -124,6 +125,11 @@ export class TimingFunction {
 }
 
 export type TimingFunctionSpec = string | TimingPoint[]
+
+// Undoes the floating point error of making the second handle relative.
+function roundBezier(value: number) {
+  return Math.round(value * 1e9) / 1e9
+}
 
 export type BezierPoints = [cp1x: number, cp1y: number, cp2x: number, cp2y: number]
 

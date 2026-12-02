@@ -20,6 +20,7 @@
     "forceConsistentCasingInFileNames": true,
 
     "lib": ["ES2022", "DOM"],
+    "types": ["vitest/globals"],
   },
   "include": [
     "src"
