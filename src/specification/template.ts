@@ -72,12 +72,12 @@ export namespace TemplateSpec {
       return kind === 'video' ? spec.outputs.default_video_format : spec.outputs.default_image_format
     }
 
-    const addFullVideoOutput = (isDefault: boolean) => {
+    const addFullVideoOutput = (outputs: ResolvedOutput[]) => {
       // Add a 'full' phase that spans all the keyframes.
       outputs.push({
         type:    'phase',
-        name:    isDefault ? 'Default' : 'Full',
-        default: isDefault,
+        name:    'Full',
+        default: false,
         variant: PhaseVariant.Full,
         format:  formatOrDefault(spec.outputs.full?.format, 'video'),
         from:    Math.min(...keyframes),
@@ -86,20 +86,34 @@ export namespace TemplateSpec {
       })
     }
 
-    const addDefaultStillOutput = () => {
+
+    const addDefaultVideoOutput = (outputs: ResolvedOutput[]) => {
+      outputs.push({
+        type:    'phase',
+        name:    'Default',
+        default: true,
+        variant: PhaseVariant.Full,
+        format:  formatOrDefault(undefined, 'video'),
+        from:    Math.min(...keyframes),
+        to:      Math.max(...keyframes),
+        enabled: true,
+      })
+    }
+
+    const addDefaultStillOutput = (outputs: ResolvedOutput[]) => {
       outputs.push({
         type:    'still',
         name:    'Default',
         default: true,
         frame:   keyframes[0],
-        format:  formatOrDefault(spec.outputs.full?.format, 'image'),
+        format:  formatOrDefault(undefined, 'image'),
         enabled: true,
       })
     }
 
     const keyframes = TemplateSpec.keyframes(spec)
     if (animated && spec.outputs.full != null) {
-      addFullVideoOutput(false)
+      addFullVideoOutput(outputs)
     }
 
     for (const named of spec.outputs.named) {
@@ -113,9 +127,9 @@ export namespace TemplateSpec {
     const enabled = onlyEnabled ? outputs.filter(it => it.enabled) : outputs
     if (enabled.length === 0) {
       if (animated) {
-        addFullVideoOutput(true)
+        addDefaultVideoOutput(enabled)
       } else {
-        addDefaultStillOutput()
+        addDefaultStillOutput(enabled)
       }
     }
 
