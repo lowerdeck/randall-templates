@@ -1,4 +1,5 @@
-import { Attribute, ComponentSpec } from '../specification'
+import { Attribute } from '../Attribute'
+import { ComponentSpec } from '../specification'
 
 /**
  * The layout properties to update to size the component automatically along the given axes. Only explicit sizes are

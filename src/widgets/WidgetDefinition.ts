@@ -1,5 +1,4 @@
-import { paramDefault } from '../params'
-import { ParamGroup } from '../schemas'
+import { paramDefault, ParamGroup } from '../params'
 
 export interface WidgetDefinition {
   name:   string

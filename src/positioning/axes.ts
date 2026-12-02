@@ -1,4 +1,5 @@
-import { Attribute, ComponentSpec } from '../specification'
+import { Attribute } from '../Attribute'
+import { ComponentSpec } from '../specification'
 
 export interface Axis {
   base:   'left' | 'top'

@@ -1,4 +1,4 @@
-import { TemplateEvaluator } from '../TemplateEvaluator'
+import { TemplateEvaluator } from '../evaluation'
 
 const evaluator = new TemplateEvaluator({
   name:    'Jane',

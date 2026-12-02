@@ -1,0 +1,108 @@
+import { z } from 'zod'
+import {
+  BooleanParam,
+  ChoiceParam,
+  ImageParam,
+  NumberParam,
+  Param,
+  TextParam,
+} from '../specification/params'
+
+// #region Validation
+
+export function paramSchema(param: Param): z.ZodType {
+  switch (param.type) {
+  case 'text': return textParamSchema(param)
+  case 'image': return imageParamSchema(param)
+  case 'number': return numberParamSchema(param)
+  case 'boolean': return booleanParamSchema(param)
+  case 'choice': return choiceParamSchema(param)
+  }
+}
+
+function textParamSchema(param: TextParam): z.ZodType {
+  let type = z.string()
+  if (param.min_length != null) {
+    type = type.min(param.min_length)
+  }
+  if (param.max_length != null) {
+    type = type.max(param.max_length)
+  }
+  if (param.regexp != null) {
+    type = type.regex(new RegExp(param.regexp))
+  }
+
+  return type
+}
+
+const IMAGE_URL_REGEXP = /^https?:\/\/.*\.(png|jpe?g|webp)(?:[?#].*)$/i
+
+function safeParseFloat(value: string): number | null {
+  const num = parseFloat(value)
+  return isNaN(num) ? null : num
+}
+
+function imageParamSchema(_param: ImageParam): z.ZodType {
+  return z.union([
+    z.instanceof(Uint8Array),
+    z.string().regex(IMAGE_URL_REGEXP),
+  ])
+}
+
+function numberParamSchema(param: NumberParam): z.ZodType {
+  let schema = z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const num = safeParseFloat(val)
+      if (num === null) throw new Error('Invalid number')
+      return num
+    }),
+  ])
+  
+  if (param.int) {
+    schema = schema.refine((num) => Number.isInteger(num), {
+      message: 'Must be an integer',
+    })
+  }
+  
+  if (param.min !== undefined) {
+    schema = schema.refine((num) => num >= param.min!, {
+      message: `Must be at least ${param.min}`,
+    })
+  }
+  
+  if (param.max !== undefined) {
+    schema = schema.refine((num) => num <= param.max!, {
+      message: `Must be at most ${param.max}`,
+    })
+  }
+  
+  return schema
+}
+
+function booleanParamSchema(_param: BooleanParam): z.ZodType {
+  return z.union([
+    z.boolean(),
+    z.number().refine((val) => val === 0 || val === 1).transform((val) => val === 1),
+    z.string().transform((val) => {
+      const lower = val.trim().toLowerCase()
+      if (lower === 'yes' || lower === 'true') return true
+      if (lower === 'no' || lower === 'false') return false
+      throw new Error('Invalid boolean value')
+    }),
+  ])
+}
+
+function choiceParamSchema(param: ChoiceParam): z.ZodType {
+  const validValues = param.choices.map(choice => 
+    typeof choice === 'string' ? choice : choice.value,
+  )
+  
+  return z.union([z.string(), z.number()]).refine((val) => 
+    validValues.includes(val), {
+    message: `Must be one of: ${validValues.join(', ')}`,
+  },
+  )
+}
+
+// #endregion

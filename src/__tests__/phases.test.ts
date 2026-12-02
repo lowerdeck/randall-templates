@@ -12,21 +12,19 @@ describe("minPhaseFrames", () => {
 
 describe("tooShortPhases", () => {
 
-  function phase(name: string, type: PhaseType, from: number, to: number): Phase {
-    return {name, type, from, to}
-  }
-
   it("lists the phases shorter than the minimum, of any type", () => {
-    const phases = [
-      phase('in', PhaseType.BuildIn, 0, 12),
-      phase('stable', PhaseType.Stable, 12, 30),
-      phase('out', PhaseType.BuildOut, 30, 32),
-    ]
-    expect(tooShortPhases(phases, 25).map(it => it.name)).toEqual(['in', 'out'])
+    const buildIn = phase(PhaseType.BuildIn, 0, 12)
+    const stable = phase(PhaseType.Stable, 12, 30)
+    const buildOut = phase(PhaseType.BuildOut, 30, 32)
+    expect(tooShortPhases([buildIn, stable, buildOut], 25)).toEqual([buildIn, buildOut])
   })
 
   it("accepts phases of the minimum length", () => {
-    expect(tooShortPhases([phase('stable', PhaseType.Stable, 0, 13)], 25)).toEqual([])
+    expect(tooShortPhases([phase(PhaseType.Stable, 0, 13)], 25)).toEqual([])
   })
 
 })
+
+function phase(type: PhaseType, from: number, to: number): Phase {
+  return {type, from, to}
+}

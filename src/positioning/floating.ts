@@ -1,17 +1,13 @@
-import { ComponentSpec, isZStackContainer } from '../specification'
+import { ComponentSpec } from '../specification'
 
 /**
  * Whether the component is absolutely positioned in its parent ZStack, and can therefore be moved around freely.
  */
 export function isFloating(spec: ComponentSpec, parent: ComponentSpec): boolean {
-  return canFloatIn(parent) && hasAbsolutePositioning(spec)
+  return ComponentSpec.isZStackContainer(parent) && hasInsets(spec)
 }
 
-export function canFloatIn(parent: ComponentSpec): boolean {
-  return isZStackContainer(parent)
-}
-
-export function hasAbsolutePositioning(spec: ComponentSpec): boolean {
+export function hasInsets(spec: ComponentSpec): boolean {
   if (spec.inset != null) { return true }
   if (spec.left != null) { return true }
   if (spec.right != null) { return true }
