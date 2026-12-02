@@ -136,4 +136,19 @@ export namespace TemplateSpec {
     return enabled
   }
 
+  export function resolveOutput(spec: TemplateSpec, name: string) {
+    const output = spec.outputs.named.find(it => it.name === name)
+    if (output == null) { return null }
+
+    const defaultFormat = () => {
+      return output.type ? spec.outputs.default_video_format : spec.outputs.default_image_format
+    }
+
+    return {
+      ...output,
+      default: false,
+      format:  output.format ?? defaultFormat(),
+    }
+  }
+
 }
