@@ -16,11 +16,26 @@ function validateOutputNames(spec: TemplateSpec, issues: z.core.$ZodIssue[]) {
     const key = output.name.trim().toLowerCase()
 
     if (key === '') {
-      issues.push({code: 'custom', params: {code: 'blank'}, message: "An output must have a name.", path})
+      issues.push({
+        code:    'custom', 
+        params:  {code: 'blank'}, 
+        message: "An output must have a name.", 
+        path,
+      })
     } else if (RESERVED_NAMES.includes(key)) {
-      issues.push({code: 'custom', params: {code: 'reserved'}, message: `The name "${output.name}" is reserved.`, path})
+      issues.push({
+        code:    'custom', 
+        params:  {code: 'reserved'}, 
+        message: `The name "${output.name}" is reserved.`, 
+        path,
+      })
     } else if (seen.has(key)) {
-      issues.push({code: 'custom', params: {code: 'duplicate'}, message: `There is already an output named "${output.name}".`, path})
+      issues.push({
+        code:    'custom', 
+        params:  {code: 'duplicate'}, 
+        message: `There is already an output named "${output.name}".`, 
+        path,
+      })
     }
 
     seen.add(key)
