@@ -35,11 +35,22 @@ export const still = z.object({
 export type Still = z.output<typeof still>
 
 export const fullOutput = z.object({
-  format: outputFormat('image').optional(),
+  format: outputFormat('video').optional(),
 })
 
 export const namedOutput = z.discriminatedUnion('type', [phase, still])
 export type NamedOutput = z.output<typeof namedOutput>
+
+/**
+ * Resolved outputs have their format resolved to fall back to a default, and they have an additional flag to
+ * indicate whether this is a "full" output. Cuez for instance handles the naming of these differently.
+ */
+export type ResolvedOutput = _resolvedOutput<Phase> | _resolvedOutput<Still>
+type _resolvedOutput<O> = Omit<O, 'name' | 'format'> & {
+  name: string
+  format: string
+  default: boolean
+}
 
 export const outputsSpec = z.object({
   full:  fullOutput.nullable(),

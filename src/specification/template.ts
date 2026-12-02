@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { OutputKind } from '../outputs'
 import { animationsSpec } from './animations'
 import { componentSpec } from './components'
-import { outputsSpec } from './outputs'
+import { outputsSpec, PhaseVariant, ResolvedOutput } from './outputs'
 import { paramsSpec } from './params'
 
 export const templateSpec = z.object({
@@ -58,6 +59,67 @@ export namespace TemplateSpec {
     }
 
     return Array.from(keyframes)
+  }
+
+  // The renderer outputs each phase and still in the format given here, and anything else in the main format. The
+  // outputs come from the template's own animations, as the full animation added as a phase would count as one.
+  export function resolveOutputs(spec: TemplateSpec, onlyEnabled: boolean = true): ResolvedOutput[] {
+    const outputs: ResolvedOutput[] = []
+    const animated = isAnimated(spec)
+
+    const formatOrDefault = (format: string | undefined, kind: OutputKind) => {
+      if (format != null) { return format }
+      return kind === 'video' ? spec.outputs.default_video_format : spec.outputs.default_image_format
+    }
+
+    const addFullVideoOutput = (isDefault: boolean) => {
+      // Add a 'full' phase that spans all the keyframes.
+      outputs.push({
+        type:    'phase',
+        name:    isDefault ? 'Default' : 'Full',
+        default: isDefault,
+        variant: PhaseVariant.Full,
+        format:  formatOrDefault(spec.outputs.full?.format, 'video'),
+        from:    Math.min(...keyframes),
+        to:      Math.max(...keyframes),
+        enabled: true,
+      })
+    }
+
+    const addDefaultStillOutput = () => {
+      outputs.push({
+        type:    'still',
+        name:    'Default',
+        default: true,
+        frame:   keyframes[0],
+        format:  formatOrDefault(spec.outputs.full?.format, 'image'),
+        enabled: true,
+      })
+    }
+
+    const keyframes = TemplateSpec.keyframes(spec)
+    if (animated && spec.outputs.full != null) {
+      addFullVideoOutput(false)
+    }
+
+    for (const named of spec.outputs.named) {
+      outputs.push({
+        ...named,
+        default: false,
+        format:  formatOrDefault(named.format, named.type === 'still' ? 'image' : 'video'),
+      })
+    }
+
+    const enabled = onlyEnabled ? outputs.filter(it => it.enabled) : outputs
+    if (enabled.length === 0) {
+      if (animated) {
+        addFullVideoOutput(true)
+      } else {
+        addDefaultStillOutput()
+      }
+    }
+
+    return enabled
   }
 
 }
